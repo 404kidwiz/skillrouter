@@ -1,39 +1,36 @@
-# skillrouter
+<a name="skillrouter"></a>![SkillRouter — a dispenser selects one code card from a library of skills against the Atlanta skyline.](docs/assets/skillrouter-hero.png)
 
-**A big library. A small context.**
+**SkillRouter finds the skills your coding agent needs without loading the whole library into context.**
 
-![Skillrouter: a jade skill dispenser holds a large card library and delivers three selected cards into a small notebook.](docs/assets/skillrouter-hero.png)
+[Install with your agent](#let-your-agent-install-it) · [Manual setup](#manual-quick-start) · [Supported agents](#agent-support) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
-Keep your skills. Give your agent the right ones for the task.
-
-Skillrouter organizes local `SKILL.md` folders into a small **core** that stays available and a larger **library** searched on demand through two MCP tools: `search_skills` and `read_skill`. Hooks can suggest relevant skills before and during work; usage reports help you tune what stays in core.
-
-**Start here:** [Let your agent install it](#let-your-agent-install-it) · [Manual setup](#manual-quick-start) · [Host support](#agent-support) · [Troubleshooting](docs/TROUBLESHOOTING.md)
-
-> **Release status:** this checkout documents **0.2.0-beta.1**, a beta that is not published to npm. Use a checkout of this repository; a marketplace listing, if you find one, may hold an earlier version. Do not use `npx skillrouter` to install it. See [validation and release limits](#validation-and-release-status).
+**0.2.0-beta.1** · Install from this repository with Node.js 20 or later. This beta hasn’t been published to npm. Do not run `npx skillrouter`. Marketplace listings may carry an older version. [Release details](#validation-and-release-status)
 
 ## Why this exists
 
-Collecting skills is easy. Making them useful across agents is harder. A large startup catalogue can occupy context, bury useful descriptions, and leave the model choosing from names alone.
+Ask your agent to write a pytest fixture. With the [sample library](eval/skills), a search for `python pytest fixtures` finds [python-testing](eval/skills/python-testing/SKILL.md). The agent can read that guide while the other skills stay on disk.
 
-Skillrouter gives that catalogue a retrieval step:
+With your own `SKILL.md` files, choose a small **core** to keep available at startup. Your agent can reach the rest of the library through two MCP tools.
 
-| Keep available | Retrieve when needed |
-| --- | --- |
-| A small core of frequently useful skills | The rest of your local library |
-| Selected by you and informed by usage | Selected from the current task |
-| Loaded through the host's skill system | Searched and read through MCP |
+- `search_skills` returns IDs and short descriptions for matching skills.
+- `read_skill` loads the full instructions for the skill your agent chooses.
 
-Installing the router alone does **not** reduce an existing host's preload. That happens when you deliberately choose a core and trim the remaining folders. [Library management and recovery](docs/REFERENCE.md#core-trim-and-recovery) explain that separate step.
+**Installing the router leaves your existing preload unchanged.** To reduce it, [preview a trim and review the recovery steps](docs/REFERENCE.md#core-trim-and-recovery) before moving any skills. Usage reports can help you decide which skills belong in your core.
 
-The project ships the router and its routing skill, **not a bundle of thousands of third-party skills**. Evaluation skills are synthetic test fixtures. Bring your own library and retain its licenses.
+Bring your own library and keep its licenses. This repository includes the routing skill and synthetic evaluation fixtures. It doesn't bundle third-party skill packs.
 
 ## Let your agent install it
 
-Copy this entire prompt into a coding agent with access to your local terminal and files. It handles setup, preserves existing settings, and checks the result. Cloud-only chat apps need a supported local connection; a prompt cannot grant filesystem access.
+Use a coding agent with access to your terminal and files. Cloud-only chat apps need a supported local connection.
+
+<details>
+<summary><strong>Show the installation prompt</strong></summary>
+
+Copy the entire block. It asks your agent to back up settings, configure one host and verify the connection.
 
 ```text
-Install and verify Skillrouter for me from:
+Install and verify SkillRouter
+from this repository.
 https://github.com/404kidwiz/skillrouter
 
 Use the current agent as the initial target. If you cannot identify the host,
@@ -82,13 +79,17 @@ install extra skill packs, download optional embedding models, change billing,
 weaken approvals, publish a tunnel, or send private files elsewhere.
 ```
 
-The prompt gets the router connected **before** reorganizing your library. Decide what to move after seeing a dry run.
+</details>
+
+The prompt asks your agent to preview any library changes. You decide whether to move skills.
 
 ## Manual quick start
 
-**Prerequisites:** Git, Node **20+**, npm, and a local host supporting the chosen integration. Keep the checkout in a permanent location; installed configurations pin its absolute CLI path.
+You’ll need Git, Node.js **20+**, npm and a [supported host](#agent-support). Keep the checkout in a permanent location. Your host will use the absolute path to the CLI.
 
-Clone into a new directory, or use your existing candidate checkout:
+### 1. Check the version
+
+Clone the repository or open your existing checkout.
 
 ```sh
 git clone https://github.com/404kidwiz/skillrouter.git
@@ -97,7 +98,9 @@ node --version
 node -p "require('./package.json').version"
 ```
 
-Check that this version's `npm-shrinkwrap.json` and `dist/src/cli.js` exist. If you cloned an older release, follow that release's README or obtain the intended candidate revision. These commands do not fetch an unpublished version.
+Confirm that `npm-shrinkwrap.json` and `dist/src/cli.js` exist. If the version differs from the beta above, follow the README for your checkout.
+
+### 2. Index your skills and try a search
 
 ```sh
 npm ci --omit=dev --omit=optional --ignore-scripts
@@ -106,9 +109,11 @@ node dist/src/cli.js index --root "./skills"
 node dist/src/cli.js search "manage trim audit skill library"
 ```
 
-The explicit root includes the router's own skill. Default roots also include existing supported agent skill folders. An otherwise empty library can complete this first search without installing a skill pack.
+Look for `skillrouter` in the results. The `--root` flag includes the router’s own skill, so this search works even with an empty library. The default roots also include existing skill folders from supported agents.
 
-**Example: configure Claude Code using the standalone route.** Replace `claude` with your selected target from the table below.
+### 3. Connect your agent
+
+This example uses Claude Code in standalone mode. For another host, replace `claude` with its [install target](#agent-support).
 
 ```sh
 node dist/src/cli.js install claude
@@ -133,7 +138,7 @@ flowchart LR
     A --> W["Agent applies the instructions"]
 ```
 
-The illustration is a metaphor; this diagram is the workflow. Search returns IDs and descriptions. A body enters the agent's context when the agent reads it. Hints encourage that decision; they do not prove the agent applied the skill.
+Hooks can suggest skills when a task starts or as the work changes. A hint tells you what the router suggested. A read tells you which instructions reached the agent. Check the work itself to see whether the agent followed them.
 
 | Capability | What you get |
 | --- | --- |
@@ -145,7 +150,7 @@ The illustration is a metaphor; this diagram is the workflow. Search returns IDs
 | Usage and evaluation | Evidence for tuning routing and choosing your core |
 | Backed-up trimming | Preview changes, preserve archives, and restore what trim removed, skill by skill |
 
-For ranking, semantic gates, action triggers, session correlation and service internals, read [How Skillrouter works](docs/ARCHITECTURE.md).
+For ranking, semantic gates, action triggers, session correlation and service internals, read [How SkillRouter works](docs/ARCHITECTURE.md).
 
 ## Agent support
 
@@ -162,7 +167,7 @@ These rows describe the repository's adapters. A configured adapter is not proof
 | OpenClaude | `openclaude` | MCP | Add a standing routing rule separately |
 | Hermes | `hermes` | MCP + prompt check + search gate, for the main home and every profile, through its configuration API | Hooks run only once approved in Hermes; `--accept-hooks` approves them for unattended profiles |
 
-**macOS, Linux and Windows are implementation targets.** [CI for merged commit `7902505`](https://github.com/404kidwiz/skillrouter/actions/runs/40389806602) passed on all three with Node 20 and 22. Day-to-day use so far has been on two Macs; native Windows acceptance is still open. See the [support matrix](docs/SUPPORT.md).
+**macOS, Linux and Windows are implementation targets.** [CI for merged commit 7902505](https://github.com/404kidwiz/skillrouter/actions/runs/40389806602) passed on all three with Node 20 and 22. Day-to-day use so far has been on two Macs; native Windows acceptance is still open. See the [support matrix](docs/SUPPORT.md).
 
 Grok, Muse and other cloud assistants do not have universal adapters here. They need a host-specific, authorized bridge; local filesystem paths are not remotely accessible by default.
 
@@ -174,8 +179,8 @@ These examples run from the checkout and require no global CLI installation.
 | --- | --- |
 | Inspect configuration and index | `node dist/src/cli.js doctor` |
 | Reindex after skills change | `node dist/src/cli.js index` |
-| Find a skill | `node dist/src/cli.js search "python async testing"` |
-| Explain a routing decision | `node dist/src/cli.js explain "python async testing" --lexical` |
+| Find a skill | `node dist/src/cli.js search "python pytest fixtures"` |
+| Explain a routing decision | `node dist/src/cli.js explain "python pytest fixtures" --lexical` |
 | See observed usage | `node dist/src/cli.js report 7` |
 | Preview library trimming | `node dist/src/cli.js trim claude` |
 
@@ -193,7 +198,7 @@ Skills are instructions, not a trust boundary. Review third-party skills and pre
 
 ## Validation and release status
 
-For **0.2.0-beta.1**, the routing update merged in [PR #1](https://github.com/404kidwiz/skillrouter/pull/1) as `7902505`. The following evidence was recorded on **2026-10-26**:
+For **0.2.0-beta.1**, the routing update merged in [PR #1](https://github.com/404kidwiz/skillrouter/pull/1) as `7902505`. The following results were recorded on **2026-10-26**.
 
 | Check | Recorded result |
 | --- | --- |
@@ -205,7 +210,10 @@ For **0.2.0-beta.1**, the routing update merged in [PR #1](https://github.com/40
 
 Independent agent QA covered seven review areas. Three defects were fixed and independently validated, with no actionable findings remaining. This is agent QA, not a human GitHub approval.
 
-**Historical baseline, 2026-10-25:** these measurements predate PR #1. The 245-real-prompt evaluation was **not rerun** for the merged update.
+<details>
+<summary><strong>Earlier results and methodology</strong> · October 25, 2026</summary>
+
+These measurements predate PR #1. The 245-real-prompt evaluation was **not rerun** for the merged update.
 
 | Check | Historical result |
 | --- | --- |
@@ -214,6 +222,8 @@ Independent agent QA covered seven review areas. Three defects were fixed and in
 | 245 real prompts from the author's two Macs | Right skill first 87%, in the top three 97%; hint recall 72%, hint precision 63%; hints on 32% of the prompts that need no skill |
 
 The 245 prompts were labeled by the author after seeing the router's top candidates, so recall is optimistic; 80 of the 177 no-skill prompts were chosen because they look like skill prompts, so 32% is a stress figure rather than the everyday rate. In that historical run, the router showed hints on about 30% of the author's recent task prompts. Search-gate use had been observed on Claude Code and Codex since 2026-10-24.
+
+</details>
 
 These are dated results, not a live CI badge or a guarantee for arbitrary tasks. Smoke tests cover two-tool MCP behavior, six generated host configurations and byte-exact recovery. Fresh MCP connections on both Macs also passed search and canonical-ID reads across all eight listed hosts. Connectivity does not prove automatic skill use in every host; existing sessions may need an MCP reconnect or restart.
 
@@ -245,4 +255,4 @@ Smoke tests download production dependencies into disposable installations and d
 
 ## License
 
-[MIT](LICENSE) for this repository. Individual skill libraries retain their own licenses. Hero artwork was generated for this project; [asset source and prompt](docs/assets/README.md).
+[MIT](LICENSE) for this repository. Individual skill libraries retain their own licenses. See the [banner artwork and generation notes](docs/assets/README.md).
